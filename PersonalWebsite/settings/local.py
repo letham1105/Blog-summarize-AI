@@ -31,8 +31,8 @@ DATABASES = {
         "NAME": env("APP_DB_NAME"),
         "USER": env("APP_DB_USER"),
         "PASSWORD": env("APP_DB_PASSWORD"),
-        "HOST": env("POSTGRES_HOST"),
-        "PORT": env("POSTGRES_PORT"),
+        "HOST": "database",  # tên service
+        "PORT": "5432",      # LUÔN là 5432
     }
 }
 

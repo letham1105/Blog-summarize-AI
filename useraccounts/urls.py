@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from rest_framework_simplejwt.views import TokenRefreshView
+from .views import  FollowUserAPIView
 
 app_name = "useraccounts"
 
@@ -27,7 +28,11 @@ urlpatterns = [
         views.CreateProfilePageView.as_view(),
         name="create_user_profile",
     ),
-    path("api/v1/", views.UsersAPIView.as_view()),
-    path("api/v1/login/", views.MyTokenObtainPairView.as_view()),
-    path("api/v1/token/refresh/", TokenRefreshView.as_view()),
+    path("api/v1/register/", views.register_user, name="register_user"),
+    path("api/v1/login/", views.MyTokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/v1/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("api/v1/users/", views.UsersAPIView.as_view(), name="users_list"),  # admin only
+    path("api/v1/me/", views.MyProfileAPIView.as_view(), name="my_profile"),
+    path("api/v1/profile/<str:username>/", views.PublicProfileAPIView.as_view(), name="public_profile"),
+    path("api/v1/users/<int:user_id>/follow/", FollowUserAPIView.as_view(), name="follow_user"),
 ]

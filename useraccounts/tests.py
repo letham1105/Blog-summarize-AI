@@ -1,9 +1,10 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
 from django.urls import reverse
+from rest_framework.test import APITestCase
+from rest_framework import status
 
 
-class CustomUserTests(TestCase):
+class CustomUserAPITests(APITestCase):
     def test_create_user(self):
         User = get_user_model()
         user = User.objects.create_user(
@@ -16,10 +17,6 @@ class CustomUserTests(TestCase):
         self.assertTrue(user.is_active)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
-        try:
-            self.assertIsNone(user.username)
-        except AttributeError:
-            pass
         with self.assertRaises(TypeError):
             User.objects.create_user()
         with self.assertRaises(TypeError):
@@ -37,21 +34,26 @@ class CustomUserTests(TestCase):
         self.assertTrue(admin_user.is_active)
         self.assertTrue(admin_user.is_staff)
         self.assertTrue(admin_user.is_superuser)
-        try:
-            self.assertIsNone(admin_user.username)
-        except AttributeError:
-            pass
         with self.assertRaises(ValueError):
             User.objects.create_superuser(
                 email="zito@email.com", password="somepassword", is_superuser=False
             )
 
 
-class SignupPageTests(TestCase):
+class SignupAPITests(APITestCase):
     def setUp(self):
-        url = reverse("accounts:register")
-        self.response = self.client.get(url)
+        self.url = reverse("useraccounts:register")
 
-    def test_signup_template(self):
-        self.assertEqual(self.response.status_code, 200)
-        self.assertTemplateUsed()
+    def test_signup_api(self):
+        data = {
+            "username": "testuser",
+            "email": "testuser@email.com",
+            "password1": "strongpassword",
+            "password2": "strongpassword",
+        }
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn("username", response.data)
+        self.assertIn("email", response.data)
+        self.assertEqual(response.data["username"], "testuser")
+        self.assertEqual(response.data["email"], "testuser@email.com")

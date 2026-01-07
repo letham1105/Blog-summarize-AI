@@ -3,6 +3,8 @@ from django.utils import timezone
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from autoslug.fields import AutoSlugField
+from django.contrib.auth.models import User
+from django.utils.timezone import now
 
 User = get_user_model()
 
@@ -31,13 +33,19 @@ class Post(models.Model):
     """Post model"""
 
     STATUS_CHOICES = (
-        ("draft", "Draft"),
-        ("published", "Published"),
-    )
+    ("draft", "Draft"),          
+    ("pending", "Pending Approval"), 
+    ("published", "Published"),  
+    ("rejected", "Rejected"),   
+)
+
     author = models.ForeignKey(User, on_delete=models.CASCADE)
     title = models.CharField(max_length=50)
     slug = AutoSlugField(populate_from="title", unique=True, editable=True)
     body = models.TextField()
+    summary_short = models.TextField(blank=True, help_text="Tóm tắt ngắn ~30 từ")
+    summary_medium = models.TextField(blank=True, help_text="Tóm tắt trung bình ~100 từ")
+    summary_detailed = models.TextField(blank=True, help_text="Tóm tắt chi tiết ~250 từ")
     published = models.DateTimeField(default=timezone.now)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -46,7 +54,14 @@ class Post(models.Model):
     )
     snippet = models.CharField(max_length=255, default="")
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="draft")
-
+    featured_image = models.ImageField(
+        upload_to="posts/featured/",
+        blank=True,
+        null=True,
+        help_text="feature image"
+    )
+    likes = models.PositiveIntegerField(default=0)  # New field for likes
+    
     def get_absolute_url(self):
         """
         Return the canonical URL of the post.
@@ -66,6 +81,7 @@ class PostComment(models.Model):
     """
 
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="comments")
     name = models.CharField(max_length=80)
     email = models.EmailField()
     body = models.TextField()
@@ -99,3 +115,14 @@ class PortfolioProjects(models.Model):
     class Meta:
         verbose_name = "PortfolioProject"
         verbose_name_plural = "PortfolioProject"
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    event = models.CharField(max_length=255)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=now)
+
+    def __str__(self):
+        return f"Notification for {self.user.username}: {self.event}"

@@ -19,15 +19,15 @@ services:
       - ./initdb:/docker-entrypoint-initdb.d/
       - postgres_data_dev:/var/lib/postgresql/data/
     ports:
-      - "5432:5432"
+      - "5433:5432"
     restart: always
 
   web:
     build:
       context: .
       dockerfile: Dockerfile-dev
+    command: daphne -b 0.0.0.0 -p 8000 PersonalWebsite.asgi:application
     container_name: web4${COMPOSE_PROJECT_NAME}
-    command: python /home/appuser/personalwebsite/manage.py runserver 0.0.0.0:8000
     volumes:
       - ./:/home/appuser/personalwebsite
       - static_volume:/home/appuser/personalwebsite/staticfiles
@@ -42,7 +42,12 @@ services:
       database:
         condition: service_healthy
     restart: always
-
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"  # optional, chỉ để bạn có thể connect từ host nếu cần test
+    command: redis-server --save 60 1 --loglevel warning
 volumes:
   postgres_data_dev:
   static_volume:

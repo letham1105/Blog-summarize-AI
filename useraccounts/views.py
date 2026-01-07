@@ -10,6 +10,27 @@ from django.urls import reverse_lazy
 from . import forms
 from .models import Profile, CustomUser
 from .serializers import UserSerializer, MyTokenObtainPairSerializer
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework import status
+from django.contrib.auth import get_user_model
+from .serializers import ProfileSerializer
+from rest_framework.generics import RetrieveUpdateDestroyAPIView, ListCreateAPIView
+from rest_framework import status, permissions
+from rest_framework.permissions import IsAuthenticated
+from django.shortcuts import get_object_or_404
+from .models import Profile
+from .serializers import ProfileSerializer
+User = get_user_model()
+
+@api_view(['POST'])
+@permission_classes([AllowAny])  # cho phép tất cả gọi
+def register_user(request):
+    serializer = UserSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UserRegistrationView(generic.CreateView):
@@ -103,7 +124,66 @@ class UsersAPIView(APIView):
             serializer.save()
             return Response(serializer.data, status=201)
         return Response(serializer.errors, status=400)
-
+    
 
 class MyTokenObtainPairView(TokenObtainPairView):
     serializer_class = MyTokenObtainPairSerializer
+
+class MyProfileAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        # Tự động tạo profile nếu chưa có (rất quan trọng!)
+        profile, created = Profile.objects.get_or_create(user=self.request.user)
+        return profile
+
+    def get(self, request):
+        profile = self.get_object()
+        serializer = ProfileSerializer(profile, context={'request': request})
+        return Response(serializer.data)
+
+    def patch(self, request):
+        profile = self.get_object()
+        serializer = ProfileSerializer(profile, data=request.data, partial=True, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def put(self, request):
+        return self.patch(request)
+
+
+# API: Xem profile người khác theo username (public)
+class PublicProfileAPIView(APIView):
+    permission_classes = [AllowAny]
+    def get(self, request, username):
+        profile = get_object_or_404(Profile, user__username=username, user__is_active=True)
+        serializer = ProfileSerializer(profile, context={'request': request})
+        return Response(serializer.data)
+    # useraccounts/views.py
+from rest_framework.generics import RetrieveAPIView
+
+from rest_framework.permissions import IsAuthenticated
+
+class FollowUserAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, user_id):
+        target_user = get_object_or_404(CustomUser, id=user_id)
+
+        if target_user == request.user:
+            return Response({"detail": "Không thể tự follow"}, status=400)
+
+        # Toggle follow
+        if request.user.following.filter(id=target_user.id).exists():
+            request.user.following.remove(target_user)
+            is_following = False
+        else:
+            request.user.following.add(target_user)
+            is_following = True
+
+        return Response({
+            "is_following": is_following,
+            "followers_count": target_user.followers.count()
+        })

@@ -13,6 +13,9 @@ RUN groupadd --gid 1001 appuser && \
 
 # install pipenv
 RUN pip install pipenv
+# Tạo thư mục cache cho HuggingFace và cấp quyền
+RUN mkdir -p /home/appuser/.cache/huggingface
+RUN chown -R appuser:appuser /home/appuser/.cache
 
 # create the appropriate directories
 ENV HOME=/home/appuser
@@ -23,8 +26,11 @@ RUN mkdir $APP_HOME/mediafiles
 WORKDIR $APP_HOME
 
 COPY Pipfile Pipfile.lock $APP_HOME
+# Cài dependencies từ Pipfile + THÊM TORCH & TRANSFORMERS Ở ĐÂY (CHỈ 1 DÒNG DUY NHẤT!)
+RUN pipenv install --dev --system && \
+    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu && \
+    pip install transformers openai
 
-RUN pipenv install --dev --system
 
 # Temporary fix for django_usummernote issue
 # Reference to issue https://github.com/summernote/django-summernote/issues/492

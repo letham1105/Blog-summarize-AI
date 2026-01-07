@@ -26,7 +26,7 @@ SECRET_KEY = "django-insecure--w#uvzgi=+fl@#arcuej1s-&ckc@y9hzd+30&2a8pltx7%uf0j
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["*"]
 
 # Application definition
 
@@ -211,3 +211,22 @@ SUMMERNOTE_THEME = "bs4"
 SUMMERNOTE_CONFIG = {
     "attachment_upload_to": my_custom_upload_to_func(),
 }
+# === THÊM PHẦN NÀY VÀO CUỐI FILE (sau tất cả các setting hiện có) ===
+
+# Channels for real-time features (WebSocket notifications)
+INSTALLED_APPS += [
+    "channels",
+]
+
+# ASGI application cho Django Channels
+ASGI_APPLICATION = "PersonalWebsite.asgi.application"
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [("personalwebsite-redis-1", 6379)]
+        },
+    },
+}
+

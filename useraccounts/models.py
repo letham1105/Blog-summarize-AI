@@ -13,7 +13,7 @@ class CustomUser(AbstractUser):
     instagram_url = models.CharField(max_length=150, null=True, blank=True)
     github_url = models.CharField(max_length=150, null=True, blank=True)
     linkedin_url = models.CharField(max_length=150, null=True, blank=True)
-
+    following = models.ManyToManyField("self", symmetrical=False, related_name="followers", blank=True)
 
 class Profile(models.Model):
     """
